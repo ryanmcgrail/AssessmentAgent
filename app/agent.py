@@ -13,56 +13,74 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import datetime
-from zoneinfo import ZoneInfo
-
 from google.adk.agents import Agent
 from google.adk.apps import App
 from google.adk.models import Gemini
+from google.adk.tools import AgentTool, google_search
 from google.genai import types
 
 
-def get_weather(query: str) -> str:
-    """Simulates a web search. Use it get information on weather.
+model = Gemini(
+    model="gemini-flash-latest",
+    retry_options=types.HttpRetryOptions(attempts=3),
+)
 
-    Args:
-        query: A string containing the location to get weather information for.
+fun_fact_description = "These fun facts can be about anything: history, biology, geography, sports, pop culture, etc."
+length_description = "Your response should be one sentence long."
 
-    Returns:
-        A string with the simulated weather information for the queried location.
-    """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        return "It's 60 degrees and foggy."
-    return "It's 90 degrees and sunny."
-
-
-def get_current_time(query: str) -> str:
-    """Simulates getting the current time for a city.
-
-    Args:
-        city: The name of the city to get the current time for.
-
-    Returns:
-        A string with the current time information.
-    """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        tz_identifier = "America/Los_Angeles"
-    else:
-        return f"Sorry, I don't have timezone information for query: {query}."
-
-    tz = ZoneInfo(tz_identifier)
-    now = datetime.datetime.now(tz)
-    return f"The current time for query {query} is {now.strftime('%Y-%m-%d %H:%M:%S %Z%z')}"
-
-
-root_agent = Agent(
-    name="root_agent",
+truth_agent = Agent(
+    name="TruthAgent",
     model=Gemini(
         model="gemini-flash-latest",
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
-    instruction="You are a helpful AI assistant designed to provide accurate and useful information.",
-    tools=[get_weather, get_current_time],
+    instruction="""
+        You are an AI whose job is to use the google_search tool to find fun
+        facts that sound unbelievable, but are actually true.
+        {fun_fact_description}
+        {length_description}
+    """,
+    tools=[google_search],
+)
+
+false_agent = Agent(
+    name="FalseAgent",
+    model=Gemini(
+        model="gemini-flash-latest",
+        retry_options=types.HttpRetryOptions(attempts=3),
+    ),
+    instruction="""
+        You are an AI whose job is to make up fake fun facts that sound
+        believable, but are not actually true.
+        {fun_fact_description}
+        {length_description}
+    """,
+)
+
+root_agent = Agent(
+    name="FunFactAgent",
+    model=Gemini(
+        model="gemini-flash-latest",
+        retry_options=types.HttpRetryOptions(attempts=3),
+    ),
+    instruction="""
+        You are an AI whose job is to play a guessing game with the user.
+        1. First, tell the user the rules of the game: they will be given
+        two fun facts, one true and one false, and they must guess which one
+        is true.
+        2. Next, you must generate two fun facts by calling the TruthAgent
+        tool and and FalseAgent tool. TruthAgent's facts will be true, and
+        FalseAgent's facts will be false. Display these in a random order,
+        and do not tell the user which is which.
+        3. Wait until the user guesses which fact is true, and then tell them
+        if they were correct. If they were correct, then compliment them. If
+        they were incorrect, then tell them which fact was true and which fact
+        was false. 
+        4. Ask the user if they would like to play again. If they say yes, then
+        go back to step 1. If they say no, then thank them for playing and end
+        the game.
+    """
+    tools=[AgentTool(truth_agent), AgentTool(false_agent)],
 )
 
 app = App(
