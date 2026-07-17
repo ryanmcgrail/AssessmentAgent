@@ -3,5 +3,12 @@
   "deployment_target": "agent_runtime",
   "is_a2a": true,
   "agent_directory": "app",
-  "deployment_timestamp": "2026-07-17T17:28:59.807850+00:00"
+  "deployment_timestamp": "2026-07-17T18:39:51.556455+00:00",
+  "pending_operation": {
+    "operation_name": "projects/137732160018/locations/us-east1/reasoningEngines/835998273016692736/operations/8883081228236881920",
+    "project": "ryanmcgrail-training-890574",
+    "location": "us-east1",
+    "deployment_target": "agent_runtime",
+    "started_at": "2026-07-17T18:55:40.059502+00:00"
+  }
 }

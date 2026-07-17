@@ -14,15 +14,18 @@
 
 import contextlib
 import os
+import uuid
 from collections.abc import AsyncIterator
 
 import google.auth
 from a2a.server.tasks import InMemoryTaskStore
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from google.adk import Event
 from google.adk.cli.fast_api import get_fast_api_app
 from google.adk.runners import Runner
 from google.cloud import logging as google_cloud_logging
+from google.genai.types import Content, Part
 
 from app.app_utils import services
 from app.app_utils.a2a import attach_a2a_routes
@@ -57,11 +60,28 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from app.agent import app as adk_app
     from app.agent import root_agent
 
+    # Generate unique session ID
+    session_id = f"session-{uuid.uuid4().hex[:8]}"
+    invocation_id = uuid.uuid4().hex
+
+    session_service = services.get_session_service()
+    session = await session_service.create_session(
+        app_name="FunFactGame", user_id="Player", session_id=session_id
+    )
+
+    await session_service.append_event(
+        session=session,
+        event=Event(
+            invocation_id=invocation_id,
+            author="model",
+            content=Content(parts=[Part.from_text(text="Hello!")]),
+        ),
+    )
+
     runner = Runner(
         app=adk_app,
-        session_service=services.get_session_service(),
+        session_service=session_service,
         artifact_service=services.get_artifact_service(),
-        auto_create_session=True,
     )
     # Shared by the A2A path and the reasoning_engine adapter routes.
     app.state.runner = runner
@@ -85,7 +105,7 @@ app: FastAPI = get_fast_api_app(
     otel_to_cloud=False,
     lifespan=lifespan,
 )
-app.title = "assessment-agent"
+app.title = "FunFactGame"
 app.description = "API for interacting with the Agent assessment-agent"
 
 
