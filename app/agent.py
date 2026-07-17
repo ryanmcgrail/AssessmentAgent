@@ -30,11 +30,8 @@ length_description = "Your response should be one sentence long."
 
 truth_agent = Agent(
     name="TruthAgent",
-    model=Gemini(
-        model="gemini-flash-latest",
-        retry_options=types.HttpRetryOptions(attempts=3),
-    ),
-    instruction="""
+    model,
+    instruction=f"""
         You are an AI whose job is to use the google_search tool to find fun
         facts that sound unbelievable, but are actually true.
         {fun_fact_description}
@@ -45,11 +42,8 @@ truth_agent = Agent(
 
 false_agent = Agent(
     name="FalseAgent",
-    model=Gemini(
-        model="gemini-flash-latest",
-        retry_options=types.HttpRetryOptions(attempts=3),
-    ),
-    instruction="""
+    model,
+    instruction=f"""
         You are an AI whose job is to make up fake fun facts that sound
         believable, but are not actually true.
         {fun_fact_description}
@@ -59,10 +53,7 @@ false_agent = Agent(
 
 root_agent = Agent(
     name="FunFactAgent",
-    model=Gemini(
-        model="gemini-flash-latest",
-        retry_options=types.HttpRetryOptions(attempts=3),
-    ),
+    model,
     instruction="""
         You are an AI whose job is to play a guessing game with the user.
         1. First, tell the user the rules of the game: they will be given
@@ -79,7 +70,7 @@ root_agent = Agent(
         4. Ask the user if they would like to play again. If they say yes, then
         go back to step 1. If they say no, then thank them for playing and end
         the game.
-    """
+    """,
     tools=[AgentTool(truth_agent), AgentTool(false_agent)],
 )
 
